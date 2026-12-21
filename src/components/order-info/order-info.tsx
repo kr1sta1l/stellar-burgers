@@ -1,21 +1,33 @@
+import {
+  selectIngredients,
+  selectIsOrderRequestSettled,
+  selectOrderByNumber,
+} from '@selectors';
+import { fetchOrderByNumber } from '@slices';
 import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { useDispatch, useSelector } from '@services/store';
 
 import type { TIngredient } from '@utils-types';
 
-export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+const NOT_FOUND_TEXT = 'Заказ не найден';
 
-  const ingredients: TIngredient[] = [];
+export const OrderInfo = (): React.JSX.Element => {
+  const dispatch = useDispatch();
+  const { number } = useParams();
+  const orderNumber = Number(number);
+  const isOrderNumberValid = Number.isInteger(orderNumber);
+  const orderData = useSelector(selectOrderByNumber(orderNumber));
+  const ingredients = useSelector(selectIngredients);
+  const isRequestSettled = useSelector(selectIsOrderRequestSettled(orderNumber));
+
+  useEffect(() => {
+    if (!orderData && isOrderNumberValid && !isRequestSettled) {
+      void dispatch(fetchOrderByNumber(orderNumber));
+    }
+  }, [dispatch, orderNumber, orderData, isOrderNumberValid, isRequestSettled]);
 
   /* Готовим данные для отображения */
   const orderInfo = useMemo(() => {
@@ -56,6 +68,10 @@ export const OrderInfo = (): React.JSX.Element => {
       total,
     };
   }, [orderData, ingredients]);
+
+  if (!orderData && (!isOrderNumberValid || isRequestSettled)) {
+    return <p className="text text_type_main-medium pt-10 pb-10">{NOT_FOUND_TEXT}</p>;
+  }
 
   if (!orderInfo) {
     return <Preloader />;

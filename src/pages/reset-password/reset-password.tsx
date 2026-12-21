@@ -1,35 +1,42 @@
-import { resetPasswordApi } from '@api';
+import { resetPassword } from '@slices';
 import { ResetPasswordUI } from '@ui-pages';
 import { type SyntheticEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { useDispatch } from '@services/store';
+import { isPasswordResetAllowed } from '@utils/tokens';
+
+import type { SerializedError } from '@reduxjs/toolkit';
+
+const LOGIN_PATH = '/login';
+const FORGOT_PASSWORD_PATH = '/forgot-password';
+
 export const ResetPassword = (): React.JSX.Element => {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
-  const [error, setError] = useState<Error | null>(null);
+  const [errorText, setErrorText] = useState<string | undefined>(undefined);
 
   const handleSubmit = (e: SyntheticEvent): void => {
     e.preventDefault();
 
-    setError(null);
-    void resetPasswordApi({ password, token })
-      .then(() => {
-        localStorage.removeItem('resetPassword');
-        void navigate('/login');
-      })
-      .catch((err: Error) => setError(err));
+    setErrorText(undefined);
+    void dispatch(resetPassword({ password, token }))
+      .unwrap()
+      .then(() => navigate(LOGIN_PATH))
+      .catch((error: SerializedError) => setErrorText(error.message));
   };
 
   useEffect(() => {
-    if (!localStorage.getItem('resetPassword')) {
-      void navigate('/forgot-password', { replace: true });
+    if (!isPasswordResetAllowed()) {
+      void navigate(FORGOT_PASSWORD_PATH, { replace: true });
     }
   }, [navigate]);
 
   return (
     <ResetPasswordUI
-      errorText={error?.message}
+      errorText={errorText}
       password={password}
       token={token}
       setPassword={setPassword}

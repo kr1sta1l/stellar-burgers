@@ -1,8 +1,19 @@
 import type { SerializedError } from '@reduxjs/toolkit';
 import type { TIngredient } from '@utils-types';
+import type { ReactNode } from 'react';
 
 export type AppContentProps = {
   ingredients: TIngredient[];
   isLoading: boolean;
   error: SerializedError | null;
+};
+
+export type DetailPageProps = {
+  title: string;
+  titleClassName: string;
+  children: ReactNode;
+};
+
+export type OrderModalProps = {
+  onClose: () => void;
 };
